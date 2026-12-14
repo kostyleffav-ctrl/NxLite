@@ -12,6 +12,7 @@ sealed class ServerOptions
     public int TileSize = 64;     // кратно 8 — совпадает с блоками JPEG
     public int CacheSlots = 4096; // ~64 МБ на клиенте при тайле 64x64
     public bool Lossless;         // PNG вместо JPEG
+    public string Capture = "auto"; // auto | dxgi | gdi
 
     public static ServerOptions? Parse(string[] args)
     {
@@ -31,6 +32,10 @@ sealed class ServerOptions
                     case "--tile": o.TileSize = Math.Clamp(int.Parse(Next()) / 8 * 8, 16, 256); break;
                     case "--cache": o.CacheSlots = Math.Clamp(int.Parse(Next()), 16, 65536); break;
                     case "--lossless": o.Lossless = true; break;
+                    case "--capture":
+                        o.Capture = Next().ToLowerInvariant();
+                        if (o.Capture is not ("auto" or "dxgi" or "gdi")) throw new ArgumentException("--capture: auto, dxgi или gdi");
+                        break;
                     case "-h":
                     case "--help":
                         PrintHelp();
@@ -58,5 +63,6 @@ sealed class ServerOptions
           --tile N         размер тайла, кратно 8 (по умолчанию 64)
           --cache N        число слотов кэша тайлов (по умолчанию 4096)
           --lossless       PNG вместо JPEG (без потерь, но больше трафика)
+          --capture M      auto | dxgi | gdi (по умолчанию auto: DXGI, при ошибке GDI)
         """);
 }

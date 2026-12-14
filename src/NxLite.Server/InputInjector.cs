@@ -7,16 +7,26 @@ namespace NxLite.Server;
 /// <summary>Эмуляция мыши и клавиатуры через SendInput.</summary>
 sealed class InputInjector(int screenWidth, int screenHeight)
 {
+    private volatile int _sw = screenWidth, _sh = screenHeight;
+
+    /// <summary>Вызывается при смене разрешения (поток ввода и поток кадров разные).</summary>
+    public void SetScreenSize(int width, int height)
+    {
+        _sw = width;
+        _sh = height;
+    }
+
     private static readonly int InputSize = Marshal.SizeOf<INPUT>();
     private readonly INPUT[] _one = new INPUT[1];
 
     public void MouseMove(int x, int y)
     {
-        x = Math.Clamp(x, 0, screenWidth - 1);
-        y = Math.Clamp(y, 0, screenHeight - 1);
+        int sw = _sw, sh = _sh;
+        x = Math.Clamp(x, 0, sw - 1);
+        y = Math.Clamp(y, 0, sh - 1);
         // Абсолютные координаты в SendInput нормированы в диапазон 0..65535.
-        int nx = (int)Math.Round(x * 65535.0 / Math.Max(1, screenWidth - 1));
-        int ny = (int)Math.Round(y * 65535.0 / Math.Max(1, screenHeight - 1));
+        int nx = (int)Math.Round(x * 65535.0 / Math.Max(1, sw - 1));
+        int ny = (int)Math.Round(y * 65535.0 / Math.Max(1, sh - 1));
         Mouse(MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE, nx, ny, 0);
     }
 

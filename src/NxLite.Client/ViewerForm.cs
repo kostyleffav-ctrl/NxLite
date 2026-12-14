@@ -15,11 +15,11 @@ sealed class ViewerForm : Form
 
     private readonly Connection _conn;
     private readonly string _title;
-    private readonly int _rw, _rh;
+    private volatile int _rw, _rh;        // размер удалённого экрана (может смениться — повторный Hello)
 
-    private readonly Bitmap _fb;          // кадровый буфер удалённого экрана
-    private readonly Graphics _fbG;
-    private readonly Bitmap?[] _cache;    // кэш тайлов, индексы назначает сервер
+    private Bitmap _fb;                   // кадровый буфер удалённого экрана, доступ под _fbLock
+    private Graphics _fbG;
+    private Bitmap?[] _cache;             // кэш тайлов, индексы назначает сервер; только поток приёма
     private readonly object _fbLock = new();
 
     private readonly PacketWriter _inputPw = new(); // только UI-поток
@@ -80,7 +80,9 @@ sealed class ViewerForm : Form
                 {
                     case MsgType.TileData: OnTileData(p); break;
                     case MsgType.TileCached: OnTileCached(p); break;
+                    case MsgType.CopyRect: OnCopyRect(p); break;
                     case MsgType.FrameEnd: OnFrameEnd(p); break;
+                    case MsgType.Hello: OnHello(p); break;
                 }
             }
         }
@@ -128,6 +130,53 @@ sealed class ViewerForm : Form
         lock (_fbLock) _fbG.DrawImageUnscaled(tile, x, y);
     }
 
+    /// <summary>Сдвиг области внутри картинки (прокрутка, перетаскивание окна) — без передачи пикселей.</summary>
+    private void OnCopyRect(Packet p)
+    {
+        var r = p.Reader();
+        int sx = r.Int(), sy = r.Int(), dx = r.Int(), dy = r.Int(), w = r.Int(), h = r.Int();
+        var bounds = new Rectangle(0, 0, _rw, _rh);
+        var src = new Rectangle(sx, sy, w, h);
+        if (w <= 0 || h <= 0 || !bounds.Contains(src) || !bounds.Contains(new Rectangle(dx, dy, w, h)))
+            throw new InvalidDataException("CopyRect вне экрана");
+
+        lock (_fbLock)
+        {
+            // Clone делает копию — так корректно работают и перекрывающиеся области.
+            using var piece = _fb.Clone(src, _fb.PixelFormat);
+            _fbG.DrawImageUnscaled(piece, dx, dy);
+        }
+    }
+
+    /// <summary>Повторный Hello: на сервере сменилось разрешение. Новая картинка и пустой кэш.</summary>
+    private void OnHello(Packet p)
+    {
+        var r = p.Reader();
+        r.Int(); // версия
+        int w = r.Int(), h = r.Int(), slots = r.Int();
+        if (w <= 0 || h <= 0 || w > 16384 || h > 16384 || slots <= 0 || slots > 65536)
+            throw new InvalidDataException("Некорректные параметры экрана от сервера");
+
+        lock (_fbLock)
+        {
+            _fbG.Dispose();
+            _fb.Dispose();
+            _fb = new Bitmap(w, h, PixelFormat.Format32bppRgb);
+            _fbG = Graphics.FromImage(_fb);
+            _fbG.CompositingMode = CompositingMode.SourceCopy;
+            _fbG.Clear(Color.Black);
+            _rw = w;
+            _rh = h;
+        }
+        foreach (var b in _cache) b?.Dispose();
+        _cache = new Bitmap?[slots];
+        UI(() =>
+        {
+            _view = ComputeView();
+            Invalidate();
+        });
+    }
+
     private void OnFrameEnd(Packet p)
     {
         int frame = p.Reader().Int();
@@ -142,12 +191,15 @@ sealed class ViewerForm : Form
     {
         var g = e.Graphics;
         g.Clear(Color.Black);
-        _view = ComputeView();
-        g.InterpolationMode = _view.Width == _rw && _view.Height == _rh
-            ? InterpolationMode.NearestNeighbor
-            : InterpolationMode.Bilinear;
         g.PixelOffsetMode = PixelOffsetMode.Half;
-        lock (_fbLock) g.DrawImage(_fb, _view);
+        lock (_fbLock)
+        {
+            _view = ComputeView();
+            g.InterpolationMode = _view.Width == _rw && _view.Height == _rh
+                ? InterpolationMode.NearestNeighbor
+                : InterpolationMode.Bilinear;
+            g.DrawImage(_fb, _view);
+        }
     }
 
     protected override void OnResize(EventArgs e)

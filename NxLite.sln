@@ -7,6 +7,10 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{7ECA5BDA-19D
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NxLite.Protocol", "src\NxLite.Protocol\NxLite.Protocol.csproj", "{A5502A6B-1092-45F4-82E7-D16BE141507D}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NxLite.Server", "src\NxLite.Server\NxLite.Server.csproj", "{3F2B8C41-6D7E-4A59-9C1B-2E5D8F0A7B13}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NxLite.Client", "src\NxLite.Client\NxLite.Client.csproj", "{8D4E1A92-5B3C-4F6A-A7D2-9C0E3B1F6A28}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -20,8 +24,18 @@ Global
 		{A5502A6B-1092-45F4-82E7-D16BE141507D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A5502A6B-1092-45F4-82E7-D16BE141507D}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A5502A6B-1092-45F4-82E7-D16BE141507D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3F2B8C41-6D7E-4A59-9C1B-2E5D8F0A7B13}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3F2B8C41-6D7E-4A59-9C1B-2E5D8F0A7B13}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3F2B8C41-6D7E-4A59-9C1B-2E5D8F0A7B13}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3F2B8C41-6D7E-4A59-9C1B-2E5D8F0A7B13}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8D4E1A92-5B3C-4F6A-A7D2-9C0E3B1F6A28}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8D4E1A92-5B3C-4F6A-A7D2-9C0E3B1F6A28}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8D4E1A92-5B3C-4F6A-A7D2-9C0E3B1F6A28}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8D4E1A92-5B3C-4F6A-A7D2-9C0E3B1F6A28}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{A5502A6B-1092-45F4-82E7-D16BE141507D} = {7ECA5BDA-19D0-4BC9-AAE1-A465DC00C0AF}
+		{3F2B8C41-6D7E-4A59-9C1B-2E5D8F0A7B13} = {7ECA5BDA-19D0-4BC9-AAE1-A465DC00C0AF}
+		{8D4E1A92-5B3C-4F6A-A7D2-9C0E3B1F6A28} = {7ECA5BDA-19D0-4BC9-AAE1-A465DC00C0AF}
 	EndGlobalSection
 EndGlobal

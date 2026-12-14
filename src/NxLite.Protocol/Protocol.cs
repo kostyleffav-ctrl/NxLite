@@ -9,7 +9,9 @@ namespace NxLite.Protocol;
 ///   S → C  AuthResult  (ok, message)
 ///   S → C  Hello       (version, width, height, cacheSlots)
 ///   далее в цикле:
-///   S → C  TileData / TileCached ... FrameEnd(frameNo)
+///   S → C  CopyRect ... TileData / TileCached ... FrameEnd(frameNo)
+///   S → C  Hello может прийти повторно — сменилось разрешение экрана: клиент
+///          пересоздаёт картинку и очищает кэш тайлов
 ///   C → S  FrameAck(frameNo)              — управление потоком
 ///   C → S  MouseMove / MouseButton / MouseWheel / Key — в любой момент
 /// </summary>
@@ -24,6 +26,7 @@ public enum MsgType : byte
     TileData = 10,   // x, y, w, h, slot, codec, bytes…  — новый тайл, клиент кладёт его в кэш под номером slot
     TileCached = 11, // x, y, slot                        — тайл уже есть в кэше клиента, рисовать из slot
     FrameEnd = 12,   // frameNo
+    CopyRect = 13,   // sx, sy, dx, dy, w, h  — сдвинуть область внутри картинки клиента (прокрутка, перетаскивание окна)
 
     // клиент → сервер: управление
     FrameAck = 20,    // frameNo
@@ -48,7 +51,7 @@ public enum MouseBtn : byte
 
 public static class ProtocolInfo
 {
-    public const int Version = 1;
+    public const int Version = 2;
     public const int DefaultPort = 4000;
     public const int MaxMessageSize = 32 * 1024 * 1024;
 }
