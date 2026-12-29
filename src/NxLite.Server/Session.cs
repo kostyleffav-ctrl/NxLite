@@ -133,6 +133,7 @@ sealed class Session(Connection conn, ServerOptions opt)
 
         conn.Send(MsgType.AuthResult, new PacketWriter().Bool(error == null).String(error ?? "OK"));
         if (error != null) throw new UnauthorizedAccessException(error);
+        conn.EnterSessionMode(); // вход выполнен — снимаем таймаут чтения рукопожатия
     }
 
     private void InputLoop(InputInjector inj)

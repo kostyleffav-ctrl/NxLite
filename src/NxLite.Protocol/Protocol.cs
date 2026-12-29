@@ -1,7 +1,8 @@
 namespace NxLite.Protocol;
 
 /// <summary>
-/// Формат кадра на проводе (TCP, без шифрования):
+/// Транспорт: TCP + TLS 1.2/1.3 (SslStream); с --no-tls — голый TCP.
+/// Формат кадра внутри потока:
 ///   [type : 1 байт][length : int32 LE][payload : length байт]
 ///
 /// Схема обмена:
@@ -51,7 +52,7 @@ public enum MouseBtn : byte
 
 public static class ProtocolInfo
 {
-    public const int Version = 2;
+    public const int Version = 3;
     public const int DefaultPort = 4000;
     public const int MaxMessageSize = 32 * 1024 * 1024;
 }

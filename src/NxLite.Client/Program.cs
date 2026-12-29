@@ -5,8 +5,8 @@ namespace NxLite.Client;
 static class Program
 {
     /// <summary>
-    /// NxLite.Client                      — окно подключения
-    /// NxLite.Client host [port] [пароль] — подключиться сразу
+    /// NxLite.Client                                  — окно подключения
+    /// NxLite.Client host [port] [пароль] [--no-tls]  — подключиться сразу
     /// </summary>
     [STAThread]
     static void Main(string[] args)
@@ -18,16 +18,24 @@ static class Program
         string host;
         int port = ProtocolInfo.DefaultPort;
         string password = "";
+        bool tls = true;
 
         if (args.Length > 0)
         {
-            host = args[0];
-            if (args.Length > 1 && !int.TryParse(args[1], out port))
+            tls = !args.Contains("--no-tls", StringComparer.OrdinalIgnoreCase);
+            var pos = args.Where(a => !a.StartsWith("--")).ToArray();
+            if (pos.Length == 0)
             {
-                MessageBox.Show($"Некорректный порт: {args[1]}", "NxLite", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Не указан адрес сервера", "NxLite", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
-            if (args.Length > 2) password = args[2];
+            host = pos[0];
+            if (pos.Length > 1 && !int.TryParse(pos[1], out port))
+            {
+                MessageBox.Show($"Некорректный порт: {pos[1]}", "NxLite", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+            if (pos.Length > 2) password = pos[2];
         }
         else
         {
@@ -36,12 +44,21 @@ static class Program
             host = dlg.Host;
             port = dlg.Port;
             password = dlg.Password;
+            tls = !dlg.NoTls;
         }
 
         Connection? conn = null;
+        bool userRejectedCert = false;
         try
         {
-            conn = Connection.Connect(host, port);
+            // Проверка сертификата идёт в этом же (UI) потоке — окна с вопросом показываются нормально.
+            conn = Connection.Connect(host, port, tls,
+                (_, cert, _, errors) =>
+                {
+                    bool trusted = KnownHosts.Validate(null, host, port, cert, errors);
+                    userRejectedCert = !trusted;
+                    return trusted;
+                });
 
             conn.Send(MsgType.Auth, new PacketWriter().Int(ProtocolInfo.Version).String(password));
             var res = conn.Receive();
@@ -58,12 +75,17 @@ static class Program
             if (width <= 0 || height <= 0 || width > 16384 || height > 16384 || slots <= 0 || slots > 65536)
                 throw new InvalidDataException("Некорректные параметры экрана от сервера");
 
+            conn.EnterSessionMode();
             Application.Run(new ViewerForm(conn, $"{host}:{port}", width, height, slots));
         }
         catch (Exception ex)
         {
             conn?.Dispose();
-            MessageBox.Show(ex.Message, "NxLite — ошибка подключения", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            if (userRejectedCert) return; // пользователь сам отказался доверять — без лишних сообщений
+            string text = ex is EndOfStreamException
+                ? "Сервер закрыл соединение. Если сервер работает с шифрованием, снимите флажок «Без шифрования»."
+                : ex.Message;
+            MessageBox.Show(text, "NxLite — ошибка подключения", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
     }
 }

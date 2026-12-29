@@ -45,7 +45,7 @@ sealed class ViewerForm : Form
         _fbG.Clear(Color.Black);
         _cache = new Bitmap?[cacheSlots];
 
-        Text = $"NxLite — {title}";
+        Text = $"NxLite — {title} — {conn.ShortSecurityInfo}";
         BackColor = Color.Black;
         KeyPreview = true;
         StartPosition = FormStartPosition.CenterScreen;
@@ -223,7 +223,7 @@ sealed class ViewerForm : Form
     {
         long bytes = _conn.BytesReceived;
         int fps = Interlocked.Exchange(ref _framesThisSecond, 0);
-        Text = $"NxLite — {_title} — {_rw}x{_rh} — {fps} fps — {(bytes - _bytesAtLastTick) / 1024} КБ/с";
+        Text = $"NxLite — {_title} — {_conn.ShortSecurityInfo} — {_rw}x{_rh} — {fps} fps — {(bytes - _bytesAtLastTick) / 1024} КБ/с";
         _bytesAtLastTick = bytes;
     }
 

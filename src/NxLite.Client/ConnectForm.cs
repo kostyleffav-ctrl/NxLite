@@ -8,10 +8,12 @@ sealed class ConnectForm : Form
     private readonly TextBox _host = new() { Text = "127.0.0.1", Width = 220 };
     private readonly NumericUpDown _port = new() { Minimum = 1, Maximum = 65535, Value = ProtocolInfo.DefaultPort, Width = 220 };
     private readonly TextBox _password = new() { UseSystemPasswordChar = true, Width = 220 };
+    private readonly CheckBox _noTls = new() { Text = "Без шифрования (сервер запущен с --no-tls)", AutoSize = true };
 
     public string Host => _host.Text.Trim();
     public int Port => (int)_port.Value;
     public string Password => _password.Text;
+    public bool NoTls => _noTls.Checked;
 
     public ConnectForm()
     {
@@ -32,6 +34,8 @@ sealed class ConnectForm : Form
         Row("Сервер:", _host);
         Row("Порт:", _port);
         Row("Пароль:", _password);
+        grid.Controls.Add(_noTls);
+        grid.SetColumnSpan(_noTls, 2);
 
         var ok = new Button { Text = "Подключиться", DialogResult = DialogResult.OK, AutoSize = true };
         var cancel = new Button { Text = "Отмена", DialogResult = DialogResult.Cancel, AutoSize = true };
@@ -43,10 +47,17 @@ sealed class ConnectForm : Form
 
         var warn = new Label
         {
-            Text = "Соединение не шифруется. Только для доверенной сети / VPN.",
+            Text = "Соединение защищено TLS. При первом подключении\nбудет показан отпечаток сертификата сервера.",
             AutoSize = true,
-            ForeColor = Color.DarkRed,
+            ForeColor = SystemColors.GrayText,
             Margin = new Padding(3, 8, 3, 3),
+        };
+        _noTls.CheckedChanged += (_, _) =>
+        {
+            warn.Text = _noTls.Checked
+                ? "Трафик и пароль пойдут ОТКРЫТЫМ текстом!"
+                : "Соединение защищено TLS. При первом подключении\nбудет показан отпечаток сертификата сервера.";
+            warn.ForeColor = _noTls.Checked ? Color.DarkRed : SystemColors.GrayText;
         };
         grid.Controls.Add(warn);
         grid.SetColumnSpan(warn, 2);
